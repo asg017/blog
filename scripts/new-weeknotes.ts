@@ -106,6 +106,7 @@ const indexMjs = (start: Date, end: Date) =>
 calendarHero(document.querySelector("#hero"), {
   start: "${iso(start)}",
   end: "${iso(end)}",
+  color: "var(--ctp-mauve)",
 });
 `;
 

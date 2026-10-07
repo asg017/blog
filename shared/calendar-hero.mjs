@@ -3,23 +3,24 @@ import * as d3 from "npm:d3-selection";
 /**
  * Draws a year calendar into an <svg>: 12 months laid out as 3 rows of 4,
  * each month a 7-column (Mon–Sun) by 5-row grid of days. Days between
- * `start` and `end` (inclusive, "YYYY-MM-DD") are highlighted and pulse;
+ * `start` and `end` (inclusive, "YYYY-MM-DD") are highlighted in `color`
+ * (any CSS color, default `var(--ctp-mauve)`) and pulse;
  * days after `end` are drawn fainter.
  * A month's 6th week, if any, wraps into the empty cells of its first row.
  * Redraws whenever the parent element's width changes.
  */
-export function calendarHero(svg, { start, end }) {
+export function calendarHero(svg, { start, end, color = "var(--ctp-mauve)" }) {
   let lastWidth = null;
   new ResizeObserver(() => {
     const width = svg.parentElement.clientWidth;
     if (width === lastWidth) return;
     lastWidth = width;
     d3.select(svg).selectAll("*").remove();
-    drawCalendar(svg, width, { start, end });
+    drawCalendar(svg, width, { start, end, color });
   }).observe(svg.parentElement);
 }
 
-function drawCalendar(svg, width, { start, end }) {
+function drawCalendar(svg, width, { start, end, color }) {
   const height = ((width * 9) / 16 / 2) * 1.5;
   svg.setAttribute("width", width);
   svg.setAttribute("height", height);
@@ -109,7 +110,7 @@ function drawCalendar(svg, width, { start, end }) {
     .attr("rx", 1)
     .attr("fill", (d) =>
       inRange(d)
-        ? "var(--ctp-mauve)"
+        ? color
         : d.t < startT
         ? "var(--ctp-overlay0)"
         : "var(--ctp-surface1)"
