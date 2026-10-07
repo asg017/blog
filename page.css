@@ -296,7 +296,10 @@ html.dark code {
   padding: unset;
 }
 a code {
-  color: var(--ctp-blue);
+  color: inherit;
+  background: unset;
+  padding: unset;
+  font-size: 0.95em;
 }
 pre code {
   background: unset;
