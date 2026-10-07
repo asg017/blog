@@ -1,6 +1,7 @@
 {
   "version": "5",
   "specifiers": {
+    "jsr:@std/cli@*": "1.0.32",
     "jsr:@std/front-matter@*": "1.0.9",
     "jsr:@std/fs@*": "1.0.20",
     "jsr:@std/internal@^1.0.12": "1.0.12",
@@ -20,6 +21,9 @@
     "npm:valibot@*": "1.1.0"
   },
   "jsr": {
+    "@std/cli@1.0.32": {
+      "integrity": "188b3a100d6202d64e3f5bd3d799c7fa4f6d77f92cc65eb7f641c1fa0aa92a66"
+    },
     "@std/front-matter@1.0.9": {
       "integrity": "ee6201d06674cbef137dda2252f62477450b48249e7d8d9ab57a30f85ff6f051",
       "dependencies": [

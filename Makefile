@@ -15,5 +15,8 @@ site:
 site-watch:
 	watchexec --ignore dist/ --ignore '**/node_modules/**' -- make site
 
+weeknotes:
+	deno run --allow-read=posts --allow-write=posts scripts/new-weeknotes.ts
+
 clean:
 	rm -f $(DIST_DIR)/*.html
