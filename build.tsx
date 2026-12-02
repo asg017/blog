@@ -25,6 +25,12 @@ const stringOrStringArray = v.pipe(
   }),
 );
 
+const isoDate = v.pipe(
+  v.union([v.date(), v.string()]),
+  v.transform((d) => (d instanceof Date ? d.toISOString().slice(0, 10) : d)),
+  v.regex(/^\d{4}-\d{2}-\d{2}$/, "Expected a YYYY-MM-DD date"),
+);
+
 const FrontmatterSchema = v.object({
   title: v.string(),
   description: v.string(),
@@ -36,7 +42,21 @@ const FrontmatterSchema = v.object({
   draft: v.optional(v.boolean()),
   tag: stringOrStringArray,
   tags: stringOrStringArray,
+  // The week a weeknotes post covers; drives its calendar hero.
+  weeknotes: v.optional(v.object({
+    start: isoDate,
+    end: isoDate,
+    color: v.optional(v.string()),
+  })),
 });
+
+/** Options for shared/calendar-hero.mjs, embedded as JSON in the page. */
+export interface WeeknotesHero {
+  start: string;
+  end: string;
+  color?: string;
+  links: { start: string; end: string; color?: string; href: string; title: string }[];
+}
 
 export interface Post {
   frontmatter: Omit<v.InferOutput<typeof FrontmatterSchema>, "tag" | "tags"> & { tags: string[] };
@@ -44,6 +64,7 @@ export interface Post {
   slug: string;
   path: string;
   render: () => string;
+  weeknotesHero?: WeeknotesHero;
 }
 
 function logSuccess(path: string) {
@@ -115,6 +136,22 @@ async function main() {
 
       ensureDirSync(path.join("dist", year, slug));
     }
+  }
+
+  // Each weeknotes post links to the earlier ones in its calendar hero.
+  const weeknotesPosts = posts.filter((p) => p.frontmatter.weeknotes);
+  for (const post of weeknotesPosts) {
+    const week = post.frontmatter.weeknotes!;
+    post.weeknotesHero = {
+      ...week,
+      links: weeknotesPosts
+        .filter((other) => other.frontmatter.weeknotes!.end < week.start)
+        .map((other) => ({
+          ...other.frontmatter.weeknotes!,
+          href: `../../${year(other)}/${other.slug}/`,
+          title: other.frontmatter.title + (other.frontmatter.draft ? " (draft)" : ""),
+        })),
+    };
   }
 
   // Collect tags

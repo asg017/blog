@@ -29,6 +29,7 @@ md.use(
         import("npm:shiki/langs/javascript.mjs"),
         import("npm:shiki/langs/html.mjs"),
         import("npm:shiki/langs/ruby.mjs"),
+        import("npm:shiki/langs/json.mjs"),
       ],
     }),
     {

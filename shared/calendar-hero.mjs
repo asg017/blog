@@ -6,21 +6,36 @@ import * as d3 from "npm:d3-selection";
  * `start` and `end` (inclusive, "YYYY-MM-DD") are highlighted in `color`
  * (any CSS color, default `var(--ctp-mauve)`) and pulse;
  * days after `end` are drawn fainter.
+ * `links` is an optional list of `{ start, end, href, title, color }` day
+ * ranges (e.g. previous weeknotes) drawn faintly in their own `color`
+ * (default `linkColor`); hovering a range
+ * outlines its days and clicking it follows `href`.
  * A month's 6th week, if any, wraps into the empty cells of its first row.
  * Redraws whenever the parent element's width changes.
+ *
+ * Without options, reads them from the page's `<script id="weeknotes">` JSON,
+ * which build.tsx emits from a post's `weeknotes` front matter.
  */
-export function calendarHero(svg, { start, end, color = "var(--ctp-mauve)" }) {
+export function calendarHero(svg, options = weeknotesOptions()) {
+  const { start, end, color = "var(--ctp-mauve)", links = [], linkColor = "var(--ctp-mauve)" } =
+    options;
   let lastWidth = null;
   new ResizeObserver(() => {
     const width = svg.parentElement.clientWidth;
     if (width === lastWidth) return;
     lastWidth = width;
     d3.select(svg).selectAll("*").remove();
-    drawCalendar(svg, width, { start, end, color });
+    drawCalendar(svg, width, { start, end, color, links, linkColor });
   }).observe(svg.parentElement);
 }
 
-function drawCalendar(svg, width, { start, end, color }) {
+function weeknotesOptions() {
+  const el = document.getElementById("weeknotes");
+  if (!el) throw new Error("calendarHero: no options and no #weeknotes JSON on the page");
+  return JSON.parse(el.textContent);
+}
+
+function drawCalendar(svg, width, { start, end, color, links, linkColor }) {
   const height = ((width * 9) / 16 / 2) * 1.5;
   svg.setAttribute("width", width);
   svg.setAttribute("height", height);
@@ -32,6 +47,18 @@ function drawCalendar(svg, width, { start, end, color }) {
       16.667%, 41.667%, 66.667% { fill-opacity: 1; }
     }
     .cell.highlight { animation: calendar-pulse 9s ease-in-out infinite; }
+    .week-link { cursor: pointer; }
+    .week-link .cell {
+      fill: var(--week-color);
+      fill-opacity: 0.35;
+      transition: fill-opacity 0.15s;
+    }
+    .week-link:hover .cell, .week-link:focus-visible .cell {
+      fill-opacity: 0.6;
+      stroke: var(--week-color);
+      stroke-width: 1.5;
+    }
+    .week-link:focus { outline: none; }
   `);
 
   d3.select(svg)
@@ -97,10 +124,13 @@ function drawCalendar(svg, width, { start, end, color }) {
   }
 
   const inRange = (d) => d.t >= startT && d.t <= endT;
+  const linkRanges = links.map((l) => ({ ...l, s: parse(l.start), e: parse(l.end) }));
+  const linkOf = (d) =>
+    inRange(d) ? undefined : linkRanges.find((l) => d.t >= l.s && d.t <= l.e);
 
   d3.select(svg)
     .selectAll("rect.cell")
-    .data(cells)
+    .data(cells.filter((d) => !linkOf(d)))
     .join("rect")
     .attr("class", (d) => (inRange(d) ? "cell highlight" : "cell"))
     .attr("x", (d) => d.x)
@@ -115,6 +145,38 @@ function drawCalendar(svg, width, { start, end, color }) {
         ? "var(--ctp-overlay0)"
         : "var(--ctp-surface1)"
     );
+
+  // Linked ranges: each is one <a> so the whole week hovers as a unit. Hit
+  // rects cover the gaps between days so the hover doesn't flicker.
+  const linkGroups = d3.select(svg)
+    .selectAll("a.week-link")
+    .data(linkRanges)
+    .join("a")
+    .attr("class", "week-link")
+    // A custom property, not \`color\`: page.css sets \`color\` on every element.
+    .style("--week-color", (l) => l.color ?? linkColor)
+    .attr("href", (l) => l.href);
+  linkGroups.append("title").text((l) => l.title ?? `${l.start} to ${l.end}`);
+  linkGroups
+    .selectAll("rect.hit")
+    .data((l) => cells.filter((d) => linkOf(d) === l))
+    .join("rect")
+    .attr("class", "hit")
+    .attr("x", (d) => d.x - gap / 2)
+    .attr("y", (d) => d.y - gap / 2)
+    .attr("width", cellW + gap)
+    .attr("height", cellH + gap)
+    .attr("fill", "transparent");
+  linkGroups
+    .selectAll("rect.cell")
+    .data((l) => cells.filter((d) => linkOf(d) === l))
+    .join("rect")
+    .attr("class", "cell")
+    .attr("x", (d) => d.x)
+    .attr("y", (d) => d.y)
+    .attr("width", cellW)
+    .attr("height", cellH)
+    .attr("rx", 1);
 
   d3.select(svg)
     .selectAll("path.month")

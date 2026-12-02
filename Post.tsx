@@ -51,6 +51,15 @@ export function PostPage({ post }: { post: Post }): h.JSX.Element {
           href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap"
           rel="stylesheet"
         ></link>
+        {post.weeknotesHero && (
+          <script
+            type="application/json"
+            id="weeknotes"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(post.weeknotesHero).replaceAll("<", "\\u003c"),
+            }}
+          ></script>
+        )}
         <script src="../../theme.js"></script>
         <script
           defer

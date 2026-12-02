@@ -4,6 +4,10 @@ description: Various open source projects, tools, and ideas I worked on in the w
 created_at: 2026-10-07
 build: make dist
 share_photo_url: https://blog-static.alxg.xyz/clipboard-20261007-111322.webp
+weeknotes:
+  start: 2026-09-28
+  end: 2026-10-04
+  color: var(--ctp-mauve)
 tags: [weeknotes, libfec, datasette, pebble]
 ---
 

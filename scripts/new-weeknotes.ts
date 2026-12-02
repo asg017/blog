@@ -60,6 +60,10 @@ created_at: ${iso(today)}
 draft: true
 build: make dist
 share_photo_url: ""
+weeknotes:
+  start: ${iso(start)}
+  end: ${iso(end)}
+  color: var(--ctp-mauve)
 tags: [weeknotes]
 ---
 
@@ -100,14 +104,10 @@ TODO intro
 `;
 }
 
-const indexMjs = (start: Date, end: Date) =>
-  `import { calendarHero } from "../../../shared/calendar-hero.mjs";
+// Options come from the \`weeknotes\` front matter, injected by build.tsx.
+const INDEX_MJS = `import { calendarHero } from "../../../shared/calendar-hero.mjs";
 
-calendarHero(document.querySelector("#hero"), {
-  start: "${iso(start)}",
-  end: "${iso(end)}",
-  color: "var(--ctp-mauve)",
-});
+calendarHero(document.querySelector("#hero"));
 `;
 
 const MAKEFILE = `dist: index.mjs ../../../shared/calendar-hero.mjs
@@ -156,7 +156,7 @@ function main() {
 
   const files: Record<string, string> = {
     "index.md": indexMd(start, end, today),
-    "index.mjs": indexMjs(start, end),
+    "index.mjs": INDEX_MJS,
     "Makefile": MAKEFILE,
   };
 
